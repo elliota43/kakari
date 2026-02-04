@@ -1,3 +1,4 @@
+use crossterm::style::{Color, ResetColor, SetBackgroundColor, SetForegroundColor};
 use crossterm::terminal::{Clear, ClearType};
 use crossterm::{cursor, queue};
 use crossterm::{execute, style, terminal};
@@ -45,6 +46,18 @@ impl Terminal {
 
     pub fn print(&self, s: &str) -> Result<()> {
         queue!(stdout(), style::Print(s))
+    }
+
+    pub fn set_bg_color(&self, color: Color) -> Result<()> {
+        queue!(stdout(), SetBackgroundColor(color))
+    }
+
+    pub fn set_fg_color(&self, color: Color) -> Result<()> {
+        queue!(stdout(), SetForegroundColor(color))
+    }
+
+    pub fn reset_color(&self) -> Result<()> {
+        queue!(stdout(), ResetColor)
     }
 }
 
