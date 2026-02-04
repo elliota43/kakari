@@ -1,48 +1,62 @@
-use crossterm::{
-    event::{self, Event, KeyCode, KeyEvent, KeyModifiers},
-    terminal::{disable_raw_mode, enable_raw_mode},
-};
+use crate::terminal::Terminal;
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
 
-pub struct Editor {}
+use std::io::Result;
+
+pub struct Editor {
+    terminal: Terminal,
+    should_quit: bool,
+}
 
 impl Editor {
-    pub fn default() -> Self {
-        Editor {}
+    pub fn new() -> Self {
+        Editor {
+            terminal: Terminal::new(),
+            should_quit: false,
+        }
     }
 
-    pub fn run(&self) {
-        enable_raw_mode().unwrap();
+    pub fn run(&mut self) {
+        self.terminal.clear().unwrap();
 
         loop {
-            if event::poll(std::time::Duration::from_millis(100)).unwrap() {
-                match event::read().unwrap() {
-                    Event::Key(KeyEvent {
-                        code, modifiers, ..
-                    }) => match code {
-                        KeyCode::Char('q') => break,
-                        KeyCode::Char('c') if modifiers.contains(KeyModifiers::CONTROL) => break,
-                        KeyCode::Esc => break,
-                        KeyCode::Char(c) => {
-                            println!("Char: {c:?}\r");
-                        }
-                        KeyCode::Up => println!("Up Arrow\r"),
-                        KeyCode::Down => println!("Down Arrow\r"),
-                        KeyCode::Left => println!("Left Arrow!\r"),
-                        KeyCode::Right => println!("Right Arrow!\r"),
-                        KeyCode::Enter => println!("Enter!\r"),
-                        KeyCode::Backspace => println!("Backspace!\r"),
-                        _ => println!("Other key: {code:?}\r"),
-                    },
-                    Event::Resize(cols, rows) => {
-                        println!("Resized to {cols}x{rows}\r");
-                    }
-                    Event::Mouse(mouse_event) => {
-                        println!("Mouse: {mouse_event:?}\r");
-                    }
-                    _ => {}
-                }
+            if let Err(e) = self.refresh_screen() {
+                self.die(&e);
+            }
+
+            if let Err(e) = self.process_keypress() {
+                self.die(&e);
+            }
+
+            if self.should_quit {
+                break;
             }
         }
-        disable_raw_mode().unwrap();
+    }
+
+    fn refresh_screen(&self) -> Result<()> {
+        self.terminal.clear()?;
+        Ok(())
+    }
+
+    fn process_keypress(&mut self) -> Result<()> {
+        let event = event::read()?;
+
+        if let Event::Key(KeyEvent { code, .. }) = event {
+            match code {
+                KeyCode::Char('q') => {
+                    self.should_quit = true;
+                }
+                _ => {}
+            }
+        }
+
+        Ok(())
+    }
+
+    fn die(&self, e: &std::io::Error) {
+        self.terminal.clear().unwrap();
+        eprintln!("{e}");
+        std::process::exit(1);
     }
 }
