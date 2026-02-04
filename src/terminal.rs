@@ -1,7 +1,8 @@
-use crossterm::cursor;
 use crossterm::terminal::{Clear, ClearType};
-use crossterm::{execute, terminal};
-use std::io::Result;
+use crossterm::{cursor, queue};
+use crossterm::{execute, style, terminal};
+use std::io::{Result, Write, stdout};
+
 pub struct Terminal {}
 
 impl Terminal {
@@ -24,6 +25,26 @@ impl Terminal {
             Clear(ClearType::All),
             cursor::MoveTo(0, 0),
         )
+    }
+
+    pub fn cursor_position(&self, x: u16, y: u16) -> Result<()> {
+        queue!(stdout(), cursor::MoveTo(x, y))
+    }
+
+    pub fn cursor_hide(&self) -> Result<()> {
+        queue!(stdout(), cursor::Hide)
+    }
+
+    pub fn cursor_show(&self) -> Result<()> {
+        queue!(stdout(), cursor::Show)
+    }
+
+    pub fn flush(&self) -> Result<()> {
+        stdout().flush()
+    }
+
+    pub fn print(&self, s: &str) -> Result<()> {
+        queue!(stdout(), style::Print(s))
     }
 }
 
