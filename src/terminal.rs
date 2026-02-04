@@ -44,6 +44,10 @@ impl Terminal {
         stdout().flush()
     }
 
+    pub fn clear_line(&self) -> Result<()> {
+        queue!(stdout(), Clear(ClearType::CurrentLine))
+    }
+
     pub fn print(&self, s: &str) -> Result<()> {
         queue!(stdout(), style::Print(s))
     }

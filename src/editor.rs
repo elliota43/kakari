@@ -1,3 +1,4 @@
+use crate::buffer::Buffer;
 use crate::mode::Mode;
 use crate::terminal::Terminal;
 use crossterm::event::{self, Event, KeyCode, KeyEvent};
@@ -11,6 +12,7 @@ pub struct Editor {
     cursor_x: u16,
     cursor_y: u16,
     mode: Mode,
+    buffer: Buffer,
 }
 
 impl Editor {
@@ -25,6 +27,7 @@ impl Editor {
             cursor_x: 0,
             cursor_y: 0,
             mode: Mode::Normal,
+            buffer: Buffer::new(),
         }
     }
 
@@ -92,8 +95,23 @@ impl Editor {
             KeyCode::Left | KeyCode::Right | KeyCode::Up | KeyCode::Down => {
                 self.move_cursor(code);
             }
-            KeyCode::Char(_c) => {
-                // TODO: print character
+            KeyCode::Char(c) => {
+                self.buffer
+                    .insert_char(self.cursor_x as usize, self.cursor_y as usize, c);
+                self.cursor_x += 1;
+            }
+            KeyCode::Backspace => {
+                if self.cursor_x > 0 {
+                    self.buffer
+                        .delete_char(self.cursor_x as usize, self.cursor_y as usize);
+                    self.cursor_x -= 1;
+                }
+            }
+            KeyCode::Enter => {
+                self.buffer
+                    .insert_newline(self.cursor_x as usize, self.cursor_y as usize);
+                self.cursor_y += 1;
+                self.cursor_x = 0;
             }
             _ => {}
         }
@@ -122,13 +140,24 @@ impl Editor {
     }
 
     fn draw_rows(&mut self) -> Result<()> {
-        let height = self.terminal_size.1;
+        let height = self.terminal_size.1 - 1;
 
-        for row in 0..(height - 1) {
+        for row in 0..height {
             self.terminal.cursor_position(0, row)?;
-            self.terminal.print("~")?;
-        }
+            self.terminal.clear_line()?;
 
+            if let Some(line) = self.buffer.line(row as usize) {
+                let width = self.terminal_size.0 as usize;
+                let truncated = if line.len() > width {
+                    &line[..width]
+                } else {
+                    line
+                };
+                self.terminal.print(truncated)?;
+            } else {
+                self.terminal.print("~")?;
+            }
+        }
         Ok(())
     }
 

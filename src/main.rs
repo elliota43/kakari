@@ -1,3 +1,4 @@
+mod buffer;
 mod editor;
 mod mode;
 mod terminal;
